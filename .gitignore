@@ -1,0 +1,23 @@
+# Visual Studio
+.vs/
+ipch/
+*.suo
+*.user
+*.VC.db
+*.VC.opendb
+*.opendb
+*.db
+*.db-shm
+*.db-wal
+x64/
+Debug/
+Release/
+build/
+out/
+*.exe
+*.obj
+*.ilk
+*.pdb
+*.idb
+*.tlog
+*.log
