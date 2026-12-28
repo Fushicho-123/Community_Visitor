@@ -12,14 +12,13 @@ Communit.*/
 *.tlog
 *.log
 
-# Runtime database
+# Runtime database files
 *.db
 *.db-wal
 *.db-shm
 
-# Frontend dependencies and build output
+# Frontend dependencies only. frontend/dist must be kept so F5 runs without Node.js.
 frontend/node_modules/
-frontend/dist/
 frontend/.vite/
 
 # Local files

@@ -166,6 +166,29 @@ bool constantTimeEquals(const std::string& left, const std::string& right) {
     return diff == 0;
 }
 
+// SQLite and cpp-httplib expect UTF-8 paths, while Win32 *W APIs use UTF-16.
+// Keep path discovery in UTF-16 and convert at the library boundaries.
+std::string wideToUtf8(const std::wstring& wideText) {
+    if (wideText.empty()) {
+        return std::string();
+    }
+
+    const int utf8Length = WideCharToMultiByte(
+        CP_UTF8, 0, wideText.data(), static_cast<int>(wideText.size()),
+        nullptr, 0, nullptr, nullptr);
+    if (utf8Length <= 0) {
+        throw std::runtime_error("WideCharToMultiByte(CP_UTF8) failed");
+    }
+
+    std::string utf8Text(static_cast<std::size_t>(utf8Length), '\0');
+    if (WideCharToMultiByte(CP_UTF8, 0, wideText.data(),
+                            static_cast<int>(wideText.size()),
+                            &utf8Text[0], utf8Length, nullptr, nullptr) <= 0) {
+        throw std::runtime_error("WideCharToMultiByte(CP_UTF8) failed");
+    }
+    return utf8Text;
+}
+
 // ---------------------------------------------------------------------------
 // User database
 // ---------------------------------------------------------------------------
@@ -197,6 +220,7 @@ public:
     }
 
     bool initialize(std::string& error) {
+        // The caller passes an already UTF-8 encoded path for SQLite.
         if (api_.openDb(path_.c_str(), &db_) != kSqliteOk) {
             error = lastError();
             return false;
@@ -383,67 +407,73 @@ struct SessionData {
     std::string role;
 };
 
-bool fileExists(const std::string& path) {
-    const DWORD attributes = GetFileAttributesA(path.c_str());
+bool fileExists(const std::wstring& path) {
+    const DWORD attributes = GetFileAttributesW(path.c_str());
     return attributes != INVALID_FILE_ATTRIBUTES &&
            (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0;
 }
 
-std::string parentDirectory(std::string path) {
-    while (!path.empty() && (path.back() == '\\' || path.back() == '/')) {
+bool directoryExists(const std::wstring& path) {
+    const DWORD attributes = GetFileAttributesW(path.c_str());
+    return attributes != INVALID_FILE_ATTRIBUTES &&
+           (attributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+}
+
+std::wstring parentDirectory(std::wstring path) {
+    while (!path.empty() && (path.back() == L'\\' || path.back() == L'/')) {
         path.pop_back();
     }
-    const std::size_t pos = path.find_last_of("\\/");
-    if (pos == std::string::npos) {
-        return std::string();
+    const std::size_t pos = path.find_last_of(L"\\/");
+    if (pos == std::wstring::npos) {
+        return std::wstring();
     }
     return path.substr(0, pos);
 }
 
-std::string currentDirectory() {
-    char buffer[MAX_PATH] = {};
-    const DWORD length = GetCurrentDirectoryA(MAX_PATH, buffer);
-    return length > 0 ? std::string(buffer) : std::string();
+std::wstring currentDirectory() {
+    wchar_t buffer[MAX_PATH] = {};
+    const DWORD length = GetCurrentDirectoryW(MAX_PATH, buffer);
+    return length > 0 ? std::wstring(buffer) : std::wstring();
 }
 
-std::string executableDirectory() {
-    char buffer[MAX_PATH] = {};
-    const DWORD length = GetModuleFileNameA(nullptr, buffer, MAX_PATH);
+std::wstring executableDirectory() {
+    wchar_t buffer[MAX_PATH] = {};
+    const DWORD length = GetModuleFileNameW(nullptr, buffer, MAX_PATH);
     if (length == 0 || length >= MAX_PATH) {
-        return std::string();
+        return std::wstring();
     }
-    std::string fullPath(buffer);
-    const std::size_t pos = fullPath.find_last_of("\\/");
-    return pos == std::string::npos ? std::string() : fullPath.substr(0, pos);
+    std::wstring fullPath(buffer);
+    const std::size_t pos = fullPath.find_last_of(L"\\/");
+    return pos == std::wstring::npos ? std::wstring() : fullPath.substr(0, pos);
 }
 
-// Find the project folder by searching for www/index.html, starting from the
-// current directory and the executable's directory, then walking upwards.
-std::string findProjectRoot() {
-    std::vector<std::string> seeds;
-    const std::string cwd = currentDirectory();
+// Find the project folder by searching for frontend/dist/index.html, starting
+// from the current directory and the executable's directory, then walking upwards.
+std::wstring findProjectRoot() {
+    std::vector<std::wstring> seeds;
+    const std::wstring cwd = currentDirectory();
     if (!cwd.empty()) {
         seeds.push_back(cwd);
     }
-    const std::string exeDir = executableDirectory();
+    const std::wstring exeDir = executableDirectory();
     if (!exeDir.empty()) {
         seeds.push_back(exeDir);
     }
 
-    for (const std::string& seed : seeds) {
-        std::string directory = seed;
+    for (const std::wstring& seed : seeds) {
+        std::wstring directory = seed;
         for (int depth = 0; depth < 5; ++depth) {
-            if (fileExists(directory + "\\www\\index.html")) {
+            if (fileExists(directory + L"\\frontend\\dist\\index.html")) {
                 return directory;
             }
-            const std::string parent = parentDirectory(directory);
+            const std::wstring parent = parentDirectory(directory);
             if (parent.empty() || parent == directory) {
                 break;
             }
             directory = parent;
         }
     }
-    return std::string();
+    return std::wstring();
 }
 
 void sendJson(httplib::Response& response, const json& body, int status = 200) {
@@ -519,13 +549,31 @@ int main(int argc, char** argv) {
         }
     }
 
-    const std::string projectRoot = findProjectRoot();
+    SetConsoleOutputCP(CP_UTF8);
+
+    const std::wstring projectRoot = findProjectRoot();
     if (projectRoot.empty()) {
-        std::cerr << "Cannot find www\\index.html. Build the frontend and copy dist to www.\n";
+        std::cerr << "Cannot find frontend\\dist\\index.html. Run the frontend build first.\n";
         return 1;
     }
-    const std::string webRoot = projectRoot + "\\www";
-    const std::string databasePath = projectRoot + "\\community_visitor.db";
+    const std::wstring webRootWide = projectRoot + L"\\frontend\\dist";
+    const std::wstring databaseDirectoryWide = projectRoot + L"\\database";
+    if (!directoryExists(databaseDirectoryWide) &&
+        !CreateDirectoryW(databaseDirectoryWide.c_str(), nullptr)) {
+        std::cerr << "Cannot create database directory.\n";
+        return 7;
+    }
+    const std::wstring databasePathWide = databaseDirectoryWide + L"\\community_visitor.db";
+
+    std::string webRoot;
+    std::string databasePath;
+    try {
+        webRoot = wideToUtf8(webRootWide);
+        databasePath = wideToUtf8(databasePathWide);
+    } catch (const std::exception& ex) {
+        std::cerr << "Path conversion failed: " << ex.what() << "\n";
+        return 7;
+    }
 
     SqliteApi sqlite;
     if (!sqlite.load()) {
@@ -552,7 +600,7 @@ int main(int argc, char** argv) {
         sendJson(response, json{
             {"code", 0},
             {"message", "ok"},
-            {"data", json{{"database", "community_visitor.db"}, {"users", users}}},
+            {"data", json{{"database", "database/community_visitor.db"}, {"users", users}}},
         });
     });
 
