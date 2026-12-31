@@ -99,3 +99,44 @@ export function deleteUser(id) {
     body: { id },
   })
 }
+
+export function listResidents() {
+  return request('/api/residents')
+}
+
+export function createResident(resident) {
+  return request('/api/residents', { method: 'POST', body: resident })
+}
+
+export function updateResident(resident) {
+  return request('/api/residents/update', { method: 'POST', body: resident })
+}
+
+export function deleteResident(id) {
+  return request('/api/residents/delete', { method: 'POST', body: { id } })
+}
+
+export function visitorProfile(name, phone) {
+  const query = `name=${encodeURIComponent(name)}&phone=${encodeURIComponent(phone)}`
+  return request(`/api/visitor-profile?${query}`)
+}
+
+export function checkIn(payload) {
+  return request('/api/visits/checkin', { method: 'POST', body: payload })
+}
+
+export function checkOut(recordId) {
+  return request('/api/visits/checkout', {
+    method: 'POST',
+    body: { recordId },
+  })
+}
+
+export function activeVisits() {
+  return request('/api/visits/active')
+}
+
+export function searchHistory(keyword = '', limit = 50) {
+  const query = `keyword=${encodeURIComponent(keyword)}&limit=${limit}`
+  return request(`/api/visits/history?${query}`)
+}

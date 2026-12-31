@@ -23,10 +23,14 @@
 #include "core/Bootstrap.h"
 #include "core/Database.h"
 #include "core/UserService.h"
+#include "core/ResidentService.h"
+#include "core/VisitService.h"
 #include "util/PathUtil.h"
 #include "web/ApiSupport.h"
 #include "web/WebContext.h"
 #include "web/modules/account/AccountModule.h"
+#include "web/modules/resident/ResidentModule.h"
+#include "web/modules/visit/VisitModule.h"
 
 namespace cvs {
 namespace web {
@@ -159,8 +163,10 @@ int runWebServer(const WebOptions& options) {
     try {
         Database database(databasePath);
         UserService users(database);
-        const DatabaseSeedResult seed = initializeDatabase(database, users);
-        WebContext context(database, users);
+        ResidentService residents(database);
+        VisitService visits(database);
+        const DatabaseSeedResult seed = initializeDatabase(database, users, residents);
+        WebContext context(database, users, residents, visits);
 
         httplib::Server server;
 
@@ -168,13 +174,15 @@ int runWebServer(const WebOptions& options) {
                                      httplib::Response& response) {
             Json data;
             data["status"] = "ok";
-            data["stage"] = 1;
+            data["stage"] = 2;
             data["frontend"] = "frontend/dist";
             sendSuccess(response, data);
         });
 
         // 成员一阶段只开放登录/注册、用户管理和修改密码接口。
         registerAccountRoutes(server, context);
+        registerResidentRoutes(server, context);
+        registerVisitRoutes(server, context);
 
         if (!server.set_mount_point("/", webRoot())) {
             std::cerr << "Cannot mount frontend directory: " << webRoot() << "\n";
@@ -202,13 +210,13 @@ int runWebServer(const WebOptions& options) {
             return 4;
         }
 
-        std::cout << "社区访客登记管理系统 Web 服务已启动（成员一阶段：账号与权限）\n";
+        std::cout << "社区访客登记管理系统 Web 服务已启动（成员二阶段：居民与来访）\n";
         std::cout << "数据库: " << databasePath << "\n";
         std::cout << "监听地址: " << options.host << ":" << options.port << "\n";
         std::cout << "电脑访问地址: http://127.0.0.1:" << options.port << "/\n";
         std::cout << "默认账号: admin/admin123, guard/guard123\n";
-        if (seed.usersSeeded) {
-            std::cout << "首次运行已初始化演示账号。\n";
+        if (seed.usersSeeded || seed.residentsSeeded) {
+            std::cout << "首次运行已初始化演示账号和示例居民档案。\n";
         }
         std::cout << "控制台菜单模式: Community_Visitor.exe --console\n";
         std::cout.flush();

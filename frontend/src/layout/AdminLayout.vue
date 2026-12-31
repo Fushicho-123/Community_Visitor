@@ -67,17 +67,22 @@ const route = useRoute()
 const isAdmin = computed(() => auth.user && auth.user.role === 'admin')
 
 const menuGroups = computed(() => {
-  const groups = [
-    {
-      title: '工作台',
-      items: [{ index: '/', label: '首页' }],
-    },
+  const business = [
+    { index: '/', label: '首页' },
+    { index: '/checkin', label: '访客签入' },
+    { index: '/active-visits', label: '当前在访' },
+    { index: '/history', label: '历史记录' },
   ]
+
+  const groups = [{ title: '业务办理', items: business }]
 
   if (isAdmin.value) {
     groups.push({
       title: '系统管理',
-      items: [{ index: '/users', label: '用户管理' }],
+      items: [
+        { index: '/residents', label: '居民管理' },
+        { index: '/users', label: '用户管理' },
+      ],
     })
   }
 

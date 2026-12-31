@@ -5,6 +5,10 @@ import LoginView from './modules/account/LoginView.vue'
 import RegisterView from './modules/account/RegisterView.vue'
 import UsersView from './modules/account/UsersView.vue'
 import ChangePasswordView from './modules/account/ChangePasswordView.vue'
+import ResidentsView from './modules/resident/ResidentsView.vue'
+import CheckInView from './modules/visit/CheckInView.vue'
+import ActiveVisitsView from './modules/visit/ActiveVisitsView.vue'
+import HistoryView from './modules/visit/HistoryView.vue'
 import HomeView from './modules/platform/HomeView.vue'
 
 const router = createRouter({
@@ -28,6 +32,30 @@ const router = createRouter({
       meta: { requiresAuth: true },
       children: [
         { path: '', name: 'home', component: HomeView, meta: { title: '首页' } },
+        {
+          path: 'checkin',
+          name: 'checkin',
+          component: CheckInView,
+          meta: { title: '访客签入' },
+        },
+        {
+          path: 'active-visits',
+          name: 'activeVisits',
+          component: ActiveVisitsView,
+          meta: { title: '当前在访' },
+        },
+        {
+          path: 'history',
+          name: 'history',
+          component: HistoryView,
+          meta: { title: '历史记录' },
+        },
+        {
+          path: 'residents',
+          name: 'residents',
+          component: ResidentsView,
+          meta: { title: '居民管理', requiresAdmin: true },
+        },
         {
           path: 'users',
           name: 'users',

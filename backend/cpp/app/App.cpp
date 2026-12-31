@@ -2,7 +2,7 @@
 
 #include <iostream>
 #include <stdexcept>
-#include <string>
+#include <utility>
 
 #include "core/Bootstrap.h"
 #include "util/Console.h"
@@ -17,19 +17,22 @@ constexpr int kMaxSelectableId = 1000000;
 App::App(const std::string& databasePath)
     : database_(databasePath),
       databasePath_(databasePath),
-      users_(database_) {
+      users_(database_),
+      residents_(database_),
+      visits_(database_) {
     initialize();
 }
 
 void App::initialize() {
-    const DatabaseSeedResult seed = initializeDatabase(database_, users_);
-    seededUsers_ = seed.usersSeeded;
+    const DatabaseSeedResult seed =
+        initializeDatabase(database_, users_, residents_);
+    seededDemoData_ = seed.usersSeeded;
 }
 
 int App::run() {
-    Console::printTitle("社区访客登记管理系统（成员一：账号与权限）");
-    if (seededUsers_) {
-        Console::printInfo("首次运行已创建演示账号。");
+    Console::printTitle("社区访客登记管理系统");
+    if (seededDemoData_) {
+        Console::printInfo("首次运行已创建演示账号和 3 条居民档案。");
         std::cout << "  管理员：admin / admin123\n";
         std::cout << "  门岗：  guard / guard123\n";
     }
@@ -63,22 +66,37 @@ int App::run() {
 
     return 0;
 }
-
 void App::printAdminMenu() const {
     Console::printLine();
     std::cout << "当前用户：" << currentUser_->username << "（管理员）\n";
-    std::cout << "  1. 用户管理\n";
-    std::cout << "  2. 修改密码\n";
+    std::cout << "  1. 访客签入\n";
+    std::cout << "  2. 访客签离\n";
+    std::cout << "  3. 当前在访访客\n";
+    std::cout << "  4. 历史记录查询\n";
+    std::cout << "  5. 居民档案管理\n";
+    std::cout << "  6. 用户管理\n";
+    std::cout << "  7. 修改密码\n";
     std::cout << "  0. 退出登录\n";
 }
 
 void App::printGuardMenu() const {
     Console::printLine();
     std::cout << "当前用户：" << currentUser_->username << "（门岗）\n";
-    std::cout << "  1. 修改密码\n";
+    std::cout << "  （在访和历史只显示本人登记的来访记录）\n";
+    std::cout << "  1. 访客签入\n";
+    std::cout << "  2. 访客签离\n";
+    std::cout << "  3. 当前在访访客\n";
+    std::cout << "  4. 历史记录查询\n";
+    std::cout << "  5. 修改密码\n";
     std::cout << "  0. 退出登录\n";
 }
 
+int App::visitOwnerScope() const {
+    if (!currentUser_ || currentUser_->role == "admin") {
+        return 0;
+    }
+    return currentUser_->id;
+}
 void App::runSession() {
     const bool isAdmin = currentUser_->role == "admin";
     while (currentUser_) {
@@ -87,7 +105,7 @@ void App::runSession() {
         } else {
             printGuardMenu();
         }
-        const int choice = Console::readInt("请选择: ", 0, isAdmin ? 2 : 1);
+        const int choice = Console::readInt("请选择: ", 0, isAdmin ? 7 : 5);
         if (choice == 0) {
             currentUser_.reset();
             return;
@@ -95,13 +113,242 @@ void App::runSession() {
 
         try {
             if (isAdmin) {
-                if (choice == 1) {
-                    handleUsersMenu();
-                } else if (choice == 2) {
-                    handleChangePassword();
+                switch (choice) {
+                    case 1: handleCheckIn(); break;
+                    case 2: handleCheckOut(); break;
+                    case 3: handleActiveVisits(); break;
+                    case 4: handleHistorySearch(); break;
+                    case 5: handleResidentsMenu(); break;
+                    case 6: handleUsersMenu(); break;
+                    case 7: handleChangePassword(); break;
+                    default: break;
                 }
-            } else if (choice == 1) {
-                handleChangePassword();
+            } else {
+                switch (choice) {
+                    case 1: handleCheckIn(); break;
+                    case 2: handleCheckOut(); break;
+                    case 3: handleActiveVisits(); break;
+                    case 4: handleHistorySearch(); break;
+                    case 5: handleChangePassword(); break;
+                    default: break;
+                }
+            }
+        } catch (const std::exception& e) {
+            Console::printError(e.what());
+        }
+    }
+}
+
+void App::printResidents() {
+    const auto residents = residents_.listAll();
+    if (residents.empty()) {
+        Console::printInfo("暂无居民档案");
+        return;
+    }
+    std::cout << Console::padRight("ID", 6)
+              << Console::padRight("姓名", 16)
+              << Console::padRight("楼栋", 12)
+              << Console::padRight("单元", 10)
+              << Console::padRight("房间", 10)
+              << "电话\n";
+    for (const auto& resident : residents) {
+        std::cout << Console::padRight(std::to_string(resident.id), 6)
+                  << Console::padRight(resident.name, 16)
+                  << Console::padRight(resident.building, 12)
+                  << Console::padRight(resident.unit, 10)
+                  << Console::padRight(resident.room, 10)
+                  << resident.phone << "\n";
+    }
+}
+
+Optional<Resident> App::chooseResident() {
+    printResidents();
+    while (true) {
+        const int residentId = Console::readInt(
+            "被访居民ID（输入0取消）: ", 0, kMaxSelectableId);
+        if (residentId == 0) {
+            return Optional<Resident>();
+        }
+        auto resident = residents_.findById(residentId);
+        if (resident) {
+            return resident;
+        }
+        Console::printError("居民ID不存在，请重新输入");
+    }
+}
+
+void App::printVisits(const std::vector<VisitRecordView>& records) {
+    if (records.empty()) {
+        Console::printInfo("暂无来访记录");
+        return;
+    }
+    for (const auto& record : records) {
+        std::cout << "[记录 " << record.recordId << "] "
+                  << record.visitorName << " | 电话 " << record.phone;
+        if (!record.licensePlate.empty()) {
+            std::cout << " | 车牌 " << record.licensePlate;
+        }
+        std::cout << "\n";
+        std::cout << "    被访：" << record.building << record.unit << record.room
+                  << " " << record.residentName
+                  << " | 事由：" << record.purpose << "\n";
+        std::cout << "    进入：" << record.checkInTime;
+        if (!record.checkOutTime.empty()) {
+            std::cout << " | 离开：" << record.checkOutTime;
+        }
+        std::cout << " | 状态：" << statusLabel(record.status);
+        if (!record.checkInUser.empty()) {
+            std::cout << " | 登记：" << record.checkInUser;
+        }
+        if (!record.checkOutUser.empty()) {
+            std::cout << " | 签离：" << record.checkOutUser;
+        }
+        std::cout << "\n";
+    }
+}
+
+void App::handleCheckIn() {
+    auto existingResidents = residents_.listAll();
+    if (existingResidents.empty()) {
+        Console::printError("暂无居民档案，请先由管理员添加居民");
+        return;
+    }
+
+    auto resident = chooseResident();
+    if (!resident) {
+        return;
+    }
+
+    std::string visitorName = Console::readLine("访客姓名: ");
+    std::string phone = Console::readLine("手机号: ");
+    const Optional<Visitor> existing =
+        visits_.findVisitorProfile(visitorName, phone);
+    if (existing) {
+        Console::printInfo("发现历史访客信息，可回车沿用单位/车牌，也可输入新值更新。");
+    }
+    std::string company = Console::readLine(
+        existing && !existing->company.empty()
+            ? "单位（回车沿用：" + existing->company + "）: "
+            : "单位（可留空）: ",
+        true);
+    if (company.empty() && existing) {
+        company = existing->company;
+    }
+    std::string licensePlate = Console::readLine(
+        existing && !existing->licensePlate.empty()
+            ? "车牌（回车沿用：" + existing->licensePlate + "）: "
+            : "车牌（可留空）: ",
+        true);
+    if (licensePlate.empty() && existing) {
+        licensePlate = existing->licensePlate;
+    }
+    std::string purpose = Console::readLine("来访事由: ");
+
+    CheckInRequest request;
+    request.visitorName = visitorName;
+    request.phone = phone;
+    request.company = company;
+    request.licensePlate = licensePlate;
+    request.residentId = resident->id;
+    request.purpose = purpose;
+
+    const auto result = visits_.checkIn(request, currentUser_->id);
+    Console::printSuccess("签入成功，记录编号：" + std::to_string(result.recordId) +
+                          "，进入时间：" + result.checkInTime +
+                          (result.visitorReused ? "（复用已有访客档案）" : ""));
+}
+
+void App::handleCheckOut() {
+    const auto active = visits_.activeVisits(visitOwnerScope());
+    if (active.empty()) {
+        Console::printInfo("当前没有在访访客");
+        return;
+    }
+    printVisits(active);
+    const int recordId = Console::readInt(
+        "请输入要签离的记录ID（输入0取消）: ", 0, kMaxSelectableId);
+    if (recordId == 0) {
+        return;
+    }
+    const std::string time =
+        visits_.checkOut(recordId, currentUser_->id, visitOwnerScope());
+    Console::printSuccess("签离成功，离开时间：" + time);
+}
+
+void App::handleActiveVisits() {
+    printVisits(visits_.activeVisits(visitOwnerScope()));
+}
+
+void App::handleHistorySearch() {
+    const std::string keyword = Console::readLine(
+        "关键词（姓名/电话/车牌/楼栋/房间/事由，留空查看最近记录）: ", true);
+    auto records = visits_.searchHistory(keyword, 50, visitOwnerScope());
+    printVisits(records);
+    Console::printInfo("最多显示最近 50 条记录。");
+}
+
+void App::handleResidentsMenu() {
+    while (true) {
+        Console::printLine();
+        std::cout << "居民档案管理\n";
+        std::cout << "  1. 添加居民\n";
+        std::cout << "  2. 查看居民\n";
+        std::cout << "  3. 修改居民\n";
+        std::cout << "  4. 删除居民\n";
+        std::cout << "  0. 返回\n";
+        const int choice = Console::readInt("请选择: ", 0, 4);
+        if (choice == 0) {
+            return;
+        }
+        try {
+            if (choice == 1) {
+                const std::string name = Console::readLine("居民姓名: ");
+                const std::string building = Console::readLine("楼栋（如 1号楼）: ");
+                const std::string unit = Console::readLine("单元（如 1单元）: ");
+                const std::string room = Console::readLine("房间号（如 101）: ");
+                const std::string phone = Console::readLine("联系电话（可留空）: ", true);
+                const int id = residents_.addResident(name, building, unit, room, phone);
+                Console::printSuccess("居民档案创建成功，ID：" + std::to_string(id));
+            } else if (choice == 2) {
+                printResidents();
+            } else if (choice == 3) {
+                printResidents();
+                const int id = Console::readInt("要修改的居民ID（输入0取消）: ",
+                                                0, kMaxSelectableId);
+                if (id == 0) {
+                    continue;
+                }
+                const Optional<Resident> existing = residents_.findById(id);
+                if (!existing) {
+                    throw std::runtime_error("居民档案不存在");
+                }
+                const std::string name = Console::readLine(
+                    "新姓名（留空保留原值）: ", true);
+                const std::string building = Console::readLine(
+                    "新楼栋（留空保留原值）: ", true);
+                const std::string unit = Console::readLine(
+                    "新单元（留空保留原值）: ", true);
+                const std::string room = Console::readLine(
+                    "新房间号（留空保留原值）: ", true);
+                const std::string phone = Console::readLine(
+                    "新联系电话（留空保留原值）: ", true);
+                residents_.updateResident(
+                    id,
+                    name.empty() ? existing->name : name,
+                    building.empty() ? existing->building : building,
+                    unit.empty() ? existing->unit : unit,
+                    room.empty() ? existing->room : room,
+                    phone.empty() ? existing->phone : phone);
+                Console::printSuccess("居民档案修改成功");
+            } else {
+                printResidents();
+                const int id = Console::readInt("要删除的居民ID（输入0取消）: ",
+                                                0, kMaxSelectableId);
+                if (id == 0) {
+                    continue;
+                }
+                residents_.deleteResident(id);
+                Console::printSuccess("居民档案删除成功");
             }
         } catch (const std::exception& e) {
             Console::printError(e.what());

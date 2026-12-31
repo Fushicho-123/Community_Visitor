@@ -3,22 +3,31 @@
 #include <mutex>
 
 #include "core/Database.h"
+#include "core/ResidentService.h"
 #include "core/UserService.h"
+#include "core/VisitService.h"
 #include "web/CaptchaStore.h"
 #include "web/SessionStore.h"
 
 namespace cvs {
 namespace web {
 
-// 成员一阶段 Web 层共享对象：数据库、用户服务、会话和验证码。
-// 后续成员会在这里逐步加入居民、来访、异常事件等服务和接口。
+// 成员二阶段 Web 层共享对象：数据库、用户、居民、来访、会话和验证码。
 class WebContext {
 public:
-    WebContext(Database& databaseRef, UserService& userService)
-        : database(databaseRef), users(userService) {}
+    WebContext(Database& databaseRef,
+               UserService& userService,
+               ResidentService& residentService,
+               VisitService& visitService)
+        : database(databaseRef),
+          users(userService),
+          residents(residentService),
+          visits(visitService) {}
 
     Database& database;
     UserService& users;
+    ResidentService& residents;
+    VisitService& visits;
     SessionStore sessions;
     CaptchaStore captchas;
     std::mutex databaseMutex;
