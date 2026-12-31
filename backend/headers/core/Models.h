@@ -1,9 +1,12 @@
 #pragma once
 
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace cvs {
 
+// 数据模型只放“值对象”，不掺入 SQL 或界面逻辑。
 struct User {
     int id = 0;
     std::string username;
@@ -52,6 +55,21 @@ struct VisitRecordView {
     std::string checkOutUser;
 };
 
+// 异常事件处理登记。
+struct AbnormalEvent {
+    int id = 0;
+    std::string eventTime;
+    std::string location;
+    std::string eventType;
+    std::string description;
+    std::string handlingResult;
+    int handlerUserId = 0;
+    std::string handlerUsername;
+    std::string createdAt;
+    std::string updatedAt;
+};
+
+// 签入请求：把一次业务操作需要的输入集中起来，避免函数参数过多。
 struct CheckInRequest {
     std::string visitorName;
     std::string phone;
@@ -64,7 +82,20 @@ struct CheckInRequest {
 struct CheckInResult {
     int recordId = 0;
     std::string checkInTime;
+    // 同一“姓名 + 手机号”再次签入时复用已有访客信息档案。
     bool visitorReused = false;
+};
+
+struct VisitStatistics {
+    int totalVisitors = 0;
+    int totalRecords = 0;
+    int activeVisits = 0;
+    int todayCheckIns = 0;
+    int todayCheckOuts = 0;
+    int abnormalEventCount = 0;
+    double averageMinutes = 0.0;
+    std::vector<std::pair<std::string, int>> topBuildings;
+    std::vector<std::pair<std::string, int>> topPurposes;
 };
 
 inline std::string roleLabel(const std::string& role) {

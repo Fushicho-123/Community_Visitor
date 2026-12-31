@@ -69,9 +69,10 @@ const isAdmin = computed(() => auth.user && auth.user.role === 'admin')
 const menuGroups = computed(() => {
   const business = [
     { index: '/', label: '首页' },
-    { index: '/checkin', label: '访客签入' },
+    { index: '/abnormal-events', label: '异常事件登记' },
     { index: '/active-visits', label: '当前在访' },
     { index: '/history', label: '历史记录' },
+    { index: '/checkin', label: '访客签入' },
   ]
 
   const groups = [{ title: '业务办理', items: business }]
@@ -82,6 +83,8 @@ const menuGroups = computed(() => {
       items: [
         { index: '/residents', label: '居民管理' },
         { index: '/users', label: '用户管理' },
+        { index: '/reports', label: '统计报表' },
+        { index: '/export', label: '导出记录' },
       ],
     })
   }

@@ -1,11 +1,14 @@
 #include "app/App.h"
 
+#include <iomanip>
 #include <iostream>
+#include <sstream>
 #include <stdexcept>
 #include <utility>
 
-#include "core/Bootstrap.h"
 #include "util/Console.h"
+#include "core/Bootstrap.h"
+#include "util/PathUtil.h"
 
 namespace cvs {
 
@@ -19,13 +22,16 @@ App::App(const std::string& databasePath)
       databasePath_(databasePath),
       users_(database_),
       residents_(database_),
-      visits_(database_) {
+      visits_(database_),
+      reports_(database_),
+      abnormalEvents_(database_),
+      exports_(visits_, abnormalEvents_) {
     initialize();
 }
 
 void App::initialize() {
-    const DatabaseSeedResult seed =
-        initializeDatabase(database_, users_, residents_);
+    // 每次启动都执行 IF NOT EXISTS，兼容首次运行和升级新增表/索引。
+    const DatabaseSeedResult seed = initializeDatabase(database_, users_, residents_);
     seededDemoData_ = seed.usersSeeded;
 }
 
@@ -66,6 +72,7 @@ int App::run() {
 
     return 0;
 }
+
 void App::printAdminMenu() const {
     Console::printLine();
     std::cout << "当前用户：" << currentUser_->username << "（管理员）\n";
@@ -75,7 +82,10 @@ void App::printAdminMenu() const {
     std::cout << "  4. 历史记录查询\n";
     std::cout << "  5. 居民档案管理\n";
     std::cout << "  6. 用户管理\n";
-    std::cout << "  7. 修改密码\n";
+    std::cout << "  7. 异常事件处理登记\n";
+    std::cout << "  8. 统计报表\n";
+    std::cout << "  9. 导出 CSV\n";
+    std::cout << " 10. 修改密码\n";
     std::cout << "  0. 退出登录\n";
 }
 
@@ -87,7 +97,8 @@ void App::printGuardMenu() const {
     std::cout << "  2. 访客签离\n";
     std::cout << "  3. 当前在访访客\n";
     std::cout << "  4. 历史记录查询\n";
-    std::cout << "  5. 修改密码\n";
+    std::cout << "  5. 异常事件处理登记\n";
+    std::cout << "  6. 修改密码\n";
     std::cout << "  0. 退出登录\n";
 }
 
@@ -97,6 +108,7 @@ int App::visitOwnerScope() const {
     }
     return currentUser_->id;
 }
+
 void App::runSession() {
     const bool isAdmin = currentUser_->role == "admin";
     while (currentUser_) {
@@ -105,33 +117,46 @@ void App::runSession() {
         } else {
             printGuardMenu();
         }
-        const int choice = Console::readInt("请选择: ", 0, isAdmin ? 7 : 5);
+        const int choice = Console::readInt("请选择: ", 0, isAdmin ? 10 : 6);
         if (choice == 0) {
             currentUser_.reset();
             return;
         }
 
         try {
-            if (isAdmin) {
-                switch (choice) {
-                    case 1: handleCheckIn(); break;
-                    case 2: handleCheckOut(); break;
-                    case 3: handleActiveVisits(); break;
-                    case 4: handleHistorySearch(); break;
-                    case 5: handleResidentsMenu(); break;
-                    case 6: handleUsersMenu(); break;
-                    case 7: handleChangePassword(); break;
-                    default: break;
-                }
-            } else {
-                switch (choice) {
-                    case 1: handleCheckIn(); break;
-                    case 2: handleCheckOut(); break;
-                    case 3: handleActiveVisits(); break;
-                    case 4: handleHistorySearch(); break;
-                    case 5: handleChangePassword(); break;
-                    default: break;
-                }
+            switch (choice) {
+                case 1: handleCheckIn(); break;
+                case 2: handleCheckOut(); break;
+                case 3: handleActiveVisits(); break;
+                case 4: handleHistorySearch(); break;
+                case 5:
+                    if (isAdmin) {
+                        handleResidentsMenu();
+                    } else {
+                        handleAbnormalEventsMenu();
+                    }
+                    break;
+                case 6:
+                    if (isAdmin) {
+                        handleUsersMenu();
+                    } else {
+                        handleChangePassword();
+                    }
+                    break;
+                case 7:
+                    if (isAdmin) handleAbnormalEventsMenu();
+                    break;
+                case 8:
+                    if (isAdmin) handleStatistics();
+                    break;
+                case 9:
+                    if (isAdmin) handleExport();
+                    break;
+                case 10:
+                    if (isAdmin) handleChangePassword();
+                    break;
+                default:
+                    break;
             }
         } catch (const std::exception& e) {
             Console::printError(e.what());
@@ -356,6 +381,88 @@ void App::handleResidentsMenu() {
     }
 }
 
+void App::handleAbnormalEventsMenu() {
+    while (true) {
+        Console::printLine();
+        std::cout << "异常事件处理登记\n";
+        std::cout << "  1. 新增异常事件\n";
+        std::cout << "  2. 查看异常事件\n";
+        std::cout << "  3. 填写处理结果\n";
+        std::cout << "  0. 返回\n";
+        const int choice = Console::readInt("请选择: ", 0, 3);
+        if (choice == 0) {
+            return;
+        }
+        try {
+            if (choice == 1) {
+                const std::string eventTime =
+                    Console::readLine("事件时间（回车为当前时间）: ", true);
+                const std::string location =
+                    Console::readLine("地点（可留空）: ", true);
+                const std::string eventType = Console::readLine("事件类型: ");
+                const std::string description = Console::readLine("事件描述: ");
+                const std::string result =
+                    Console::readLine("处理结果（可留空）: ", true);
+                const int id = abnormalEvents_.add(eventTime, location, eventType,
+                                                   description, result,
+                                                   currentUser_->id);
+                Console::printSuccess("异常事件登记成功，编号：" +
+                                      std::to_string(id));
+            } else if (choice == 2) {
+                const auto events = abnormalEvents_.list();
+                if (events.empty()) {
+                    Console::printInfo("暂无异常事件");
+                } else {
+                    for (const auto& event : events) {
+                        std::cout << "[异常事件 " << event.id << "] "
+                                  << event.eventTime << " | " << event.location
+                                  << " | " << event.eventType << "\n";
+                        std::cout << "    描述：" << event.description << "\n";
+                        std::cout << "    处理结果：" << event.handlingResult
+                                  << " | 登记人：" << event.handlerUsername
+                                  << "\n";
+                    }
+                }
+            } else {
+                const auto events = abnormalEvents_.list();
+                if (events.empty()) {
+                    Console::printInfo("暂无异常事件");
+                    continue;
+                }
+                for (const auto& event : events) {
+                    std::cout << "[" << event.id << "] " << event.eventTime
+                              << " | " << event.eventType << " | "
+                              << event.description << "\n";
+                }
+                const int id = Console::readInt(
+                    "要填写处理结果的事件ID（输入0取消）: ", 0,
+                    kMaxSelectableId);
+                if (id == 0) {
+                    continue;
+                }
+                const AbnormalEvent* target = nullptr;
+                for (const auto& event : events) {
+                    if (event.id == id) {
+                        target = &event;
+                        break;
+                    }
+                }
+                if (!target) {
+                    Console::printError("异常事件编号不存在");
+                    continue;
+                }
+                const std::string result = Console::readLine("处理结果: ");
+                abnormalEvents_.update(target->id, target->eventTime,
+                                       target->location, target->eventType,
+                                       target->description, result);
+                Console::printSuccess("异常事件处理结果已更新");
+            }
+        } catch (const std::exception& e) {
+            Console::printError(e.what());
+        }
+    }
+}
+
 void App::handleUsersMenu() {
     while (true) {
         Console::printLine();
@@ -426,6 +533,54 @@ void App::handleUsersMenu() {
             Console::printError(e.what());
         }
     }
+}
+
+void App::handleStatistics() {
+    const auto statistics = reports_.computeStatistics();
+    std::ostringstream average;
+    average << std::fixed << std::setprecision(1) << statistics.averageMinutes;
+
+    Console::printLine();
+    std::cout << "统计报表\n";
+    std::cout << "  访客档案总数：" << statistics.totalVisitors << "\n";
+    std::cout << "  来访记录总数：" << statistics.totalRecords << "\n";
+    std::cout << "  当前在访人数：" << statistics.activeVisits << "\n";
+    std::cout << "  今日签入次数：" << statistics.todayCheckIns << "\n";
+    std::cout << "  今日签离次数：" << statistics.todayCheckOuts << "\n";
+    std::cout << "  异常事件数：  " << statistics.abnormalEventCount << "\n";
+    std::cout << "  已签离平均停留：" << average.str() << " 分钟\n";
+
+    std::cout << "  热门楼栋：";
+    if (statistics.topBuildings.empty()) {
+        std::cout << "暂无";
+    } else {
+        for (std::size_t i = 0; i < statistics.topBuildings.size(); ++i) {
+            if (i) std::cout << "，";
+            std::cout << statistics.topBuildings[i].first << "（"
+                      << statistics.topBuildings[i].second << "次）";
+        }
+    }
+    std::cout << "\n";
+
+    std::cout << "  热门事由：";
+    if (statistics.topPurposes.empty()) {
+        std::cout << "暂无";
+    } else {
+        for (std::size_t i = 0; i < statistics.topPurposes.size(); ++i) {
+            if (i) std::cout << "，";
+            std::cout << statistics.topPurposes[i].first << "（"
+                      << statistics.topPurposes[i].second << "次）";
+        }
+    }
+    std::cout << "\n";
+}
+
+void App::handleExport() {
+    const std::string parent = PathUtil::parentDirectory(databasePath_);
+    const std::string directory = parent.empty() ? "data" : parent;
+    const std::string target = PathUtil::join(directory, "visits_export.csv");
+    const std::string saved = exports_.exportAll(target);
+    Console::printSuccess("已导出访客记录：" + PathUtil::absolute(saved));
 }
 
 void App::handleChangePassword() {

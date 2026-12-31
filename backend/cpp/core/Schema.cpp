@@ -25,6 +25,8 @@ CREATE TABLE IF NOT EXISTS residents (
     deleted_at TEXT NOT NULL DEFAULT ''
 );
 
+-- 访客信息表：只保存访客档案；姓名 + 手机号作为同一访客的判断条件。
+-- 不保存证件号码，避免个人信息在签入、导出或页面中泄露。
 CREATE TABLE IF NOT EXISTS visitors (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
@@ -35,6 +37,7 @@ CREATE TABLE IF NOT EXISTS visitors (
     updated_at TEXT NOT NULL DEFAULT ''
 );
 
+-- 访客访入信息表：一次来访记录；被访居民、事由、车牌、时间、状态和经办人。
 CREATE TABLE IF NOT EXISTS visit_records (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     visitor_id INTEGER NOT NULL,
@@ -52,6 +55,20 @@ CREATE TABLE IF NOT EXISTS visit_records (
     FOREIGN KEY(checkout_user_id) REFERENCES users(id)
 );
 
+-- 异常事件处理登记：管理员和门岗都可以登记，替代原黑名单功能。
+CREATE TABLE IF NOT EXISTS abnormal_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_time TEXT NOT NULL,
+    location TEXT NOT NULL DEFAULT '',
+    event_type TEXT NOT NULL,
+    description TEXT NOT NULL,
+    handling_result TEXT NOT NULL DEFAULT '',
+    handler_user_id INTEGER,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT '',
+    FOREIGN KEY(handler_user_id) REFERENCES users(id)
+);
+
 CREATE INDEX IF NOT EXISTS idx_visitors_phone ON visitors(phone);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_visitors_name_phone
 ON visitors(name, phone);
@@ -60,6 +77,10 @@ ON residents(building, unit, room) WHERE deleted_at = '';
 CREATE INDEX IF NOT EXISTS idx_visit_status ON visit_records(status);
 CREATE INDEX IF NOT EXISTS idx_visit_visitor ON visit_records(visitor_id);
 CREATE INDEX IF NOT EXISTS idx_visit_checkin ON visit_records(check_in_time);
+CREATE INDEX IF NOT EXISTS idx_abnormal_events_time
+ON abnormal_events(event_time);
+
+-- 一个访客同时只能有一条“在访”记录；业务服务查重，数据库索引兜底。
 CREATE UNIQUE INDEX IF NOT EXISTS idx_visit_one_active
 ON visit_records(visitor_id) WHERE status = 'IN';
 )SQL";

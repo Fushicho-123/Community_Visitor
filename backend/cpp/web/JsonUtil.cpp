@@ -47,5 +47,50 @@ Json toJson(const VisitRecordView& visit) {
     return body;
 }
 
+Json toJson(const AbnormalEvent& event) {
+    Json body;
+    body["id"] = event.id;
+    body["eventTime"] = event.eventTime;
+    body["location"] = event.location;
+    body["eventType"] = event.eventType;
+    body["description"] = event.description;
+    body["handlingResult"] = event.handlingResult;
+    body["handlerUserId"] = event.handlerUserId;
+    body["handlerUsername"] = event.handlerUsername;
+    body["createdAt"] = event.createdAt;
+    body["updatedAt"] = event.updatedAt;
+    return body;
+}
+
+Json toJson(const VisitStatistics& statistics) {
+    Json body;
+    body["totalVisitors"] = statistics.totalVisitors;
+    body["totalRecords"] = statistics.totalRecords;
+    body["activeVisits"] = statistics.activeVisits;
+    body["todayCheckIns"] = statistics.todayCheckIns;
+    body["todayCheckOuts"] = statistics.todayCheckOuts;
+    body["abnormalEventCount"] = statistics.abnormalEventCount;
+    body["averageMinutes"] = statistics.averageMinutes;
+
+    Json buildings = Json::array();
+    for (std::size_t i = 0; i < statistics.topBuildings.size(); ++i) {
+        Json item;
+        item["label"] = statistics.topBuildings[i].first;
+        item["count"] = statistics.topBuildings[i].second;
+        buildings.push_back(item);
+    }
+    body["topBuildings"] = buildings;
+
+    Json purposes = Json::array();
+    for (std::size_t i = 0; i < statistics.topPurposes.size(); ++i) {
+        Json item;
+        item["label"] = statistics.topPurposes[i].first;
+        item["count"] = statistics.topPurposes[i].second;
+        purposes.push_back(item);
+    }
+    body["topPurposes"] = purposes;
+    return body;
+}
+
 } // namespace web
 } // namespace cvs

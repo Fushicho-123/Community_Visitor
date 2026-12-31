@@ -148,6 +148,12 @@ void ensureVisitLicensePlate(Database& database) {
     }
 }
 
+void dropLegacyBlacklist(Database& database) {
+    if (tableExists(database, "blacklist")) {
+        database.exec("DROP TABLE blacklist;");
+    }
+}
+
 // 兼容旧数据库：居民软删除、访客档案按姓名+手机号合并、访客申请表脱敏、
 // 车牌字段和异常事件表迁移。必须在执行 schemaSql 之前执行。
 void migrateLegacySchema(Database& database) {
@@ -162,6 +168,7 @@ void migrateLegacySchema(Database& database) {
     }
     ensureVisitLicensePlate(database);
     rebuildVisitorsForFinal(database);
+    dropLegacyBlacklist(database);
 }
 
 } // namespace

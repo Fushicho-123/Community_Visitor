@@ -9,16 +9,16 @@
 namespace {
 
 void printUsage() {
-    std::cout << "社区访客登记管理系统（成员二阶段：居民与来访）\n";
+    std::cout << "社区访客登记管理系统（成员三阶段：异常事件与统计导出）\n";
     std::cout << "用法：\n";
     std::cout << "  Community_Visitor.exe [--db <数据库文件路径>] [--host <监听地址>] [--port <端口>] [--no-open]\n";
     std::cout << "  Community_Visitor.exe --console [--db <数据库文件路径>]\n";
     std::cout << "  Community_Visitor.exe --help\n\n";
     std::cout << "默认启动 Web 服务：http://127.0.0.1:8080/\n";
     std::cout << "启动时只打开登录/注册页。\n";
-    std::cout << "当前阶段在账号功能基础上增加：居民管理、电脑端签入/签离、当前在访、历史记录查询。\n";
+    std::cout << "当前阶段在账号、居民和来访功能基础上增加：异常事件登记、统计报表、导出记录。\n";
     std::cout << "Web 模式默认数据库：项目根目录/data/visitor.db\n";
-    std::cout << "控制台模式 --console 提供账号、居民、签入/签离、在访和历史记录菜单。\n";
+    std::cout << "控制台模式 --console 提供账号、居民、来访、异常事件、统计和导出菜单。\n";
     std::cout << "首次运行会自动创建演示账号 admin/admin123 和 guard/guard123。\n";
 }
 

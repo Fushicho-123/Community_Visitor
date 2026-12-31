@@ -22,6 +22,9 @@
 
 #include "core/Bootstrap.h"
 #include "core/Database.h"
+#include "core/AbnormalEventService.h"
+#include "core/ExportService.h"
+#include "core/ReportService.h"
 #include "core/UserService.h"
 #include "core/ResidentService.h"
 #include "core/VisitService.h"
@@ -31,6 +34,8 @@
 #include "web/modules/account/AccountModule.h"
 #include "web/modules/resident/ResidentModule.h"
 #include "web/modules/visit/VisitModule.h"
+#include "web/modules/security/SecurityModule.h"
+#include "web/modules/export/ExportModule.h"
 
 namespace cvs {
 namespace web {
@@ -165,8 +170,20 @@ int runWebServer(const WebOptions& options) {
         UserService users(database);
         ResidentService residents(database);
         VisitService visits(database);
+        AbnormalEventService abnormalEvents(database);
+        ReportService reports(database);
+        ExportService exports(visits, abnormalEvents);
         const DatabaseSeedResult seed = initializeDatabase(database, users, residents);
-        WebContext context(database, users, residents, visits);
+
+        std::string exportDirectory = PathUtil::parentDirectory(databasePath);
+        if (exportDirectory.empty()) {
+            exportDirectory = "data";
+        }
+        const std::string exportFilePath =
+            PathUtil::join(exportDirectory, "visits_export.csv");
+
+        WebContext context(database, users, residents, visits,
+                           reports, exports, exportFilePath);
 
         httplib::Server server;
 
@@ -174,7 +191,7 @@ int runWebServer(const WebOptions& options) {
                                      httplib::Response& response) {
             Json data;
             data["status"] = "ok";
-            data["stage"] = 2;
+            data["stage"] = 3;
             data["frontend"] = "frontend/dist";
             sendSuccess(response, data);
         });
@@ -183,6 +200,8 @@ int runWebServer(const WebOptions& options) {
         registerAccountRoutes(server, context);
         registerResidentRoutes(server, context);
         registerVisitRoutes(server, context);
+        registerSecurityRoutes(server, context);
+        registerExportRoutes(server, context);
 
         if (!server.set_mount_point("/", webRoot())) {
             std::cerr << "Cannot mount frontend directory: " << webRoot() << "\n";
@@ -210,7 +229,7 @@ int runWebServer(const WebOptions& options) {
             return 4;
         }
 
-        std::cout << "社区访客登记管理系统 Web 服务已启动（成员二阶段：居民与来访）\n";
+        std::cout << "社区访客登记管理系统 Web 服务已启动（成员三阶段：异常事件与统计导出）\n";
         std::cout << "数据库: " << databasePath << "\n";
         std::cout << "监听地址: " << options.host << ":" << options.port << "\n";
         std::cout << "电脑访问地址: http://127.0.0.1:" << options.port << "/\n";

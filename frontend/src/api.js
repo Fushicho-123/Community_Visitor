@@ -121,6 +121,21 @@ export function visitorProfile(name, phone) {
   return request(`/api/visitor-profile?${query}`)
 }
 
+export function listAbnormalEvents() {
+  return request('/api/abnormal-events')
+}
+
+export function addAbnormalEvent(payload) {
+  return request('/api/abnormal-events', { method: 'POST', body: payload })
+}
+
+export function updateAbnormalEvent(payload) {
+  return request('/api/abnormal-events/update', {
+    method: 'POST',
+    body: payload,
+  })
+}
+
 export function checkIn(payload) {
   return request('/api/visits/checkin', { method: 'POST', body: payload })
 }
@@ -139,4 +154,53 @@ export function activeVisits() {
 export function searchHistory(keyword = '', limit = 50) {
   const query = `keyword=${encodeURIComponent(keyword)}&limit=${limit}`
   return request(`/api/visits/history?${query}`)
+}
+
+export function statistics() {
+  return request('/api/reports/statistics')
+}
+
+async function downloadExport(path, filename) {
+  let response
+  try {
+    response = await fetch(path, {
+      headers: auth.token ? { Authorization: `Bearer ${auth.token}` } : {},
+    })
+  } catch {
+    throw new Error('无法连接后端服务，请确认 C++ 程序正在运行')
+  }
+
+  if (!response.ok) {
+    let payload = {}
+    try {
+      payload = await response.json()
+    } catch {
+      payload = {}
+    }
+    if (response.status === 401) {
+      auth.clearSession()
+      if (typeof window !== 'undefined' && window.location.hash !== '#/login') {
+        window.location.hash = '#/login'
+      }
+    }
+    throw new Error(payload.message || `导出失败（HTTP ${response.status}）`)
+  }
+
+  const blob = await response.blob()
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
+}
+
+export function downloadVisitsCsv() {
+  return downloadExport('/api/export/visits.csv', 'visits_export.csv')
+}
+
+export function downloadVisitsWorkbook() {
+  return downloadExport('/api/export/visits.xlsx', 'visits_export.xlsx')
 }

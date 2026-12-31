@@ -11,8 +11,10 @@ struct DatabaseSeedResult {
     bool residentsSeeded = false;
 };
 
-// 初始化成员二阶段数据库结构：用户、居民、访客档案和来访记录。
-// 全新数据库首次初始化时写入默认账号和 3 条示例居民。
+// 初始化数据库结构；只有全新空库首次初始化演示账号时，
+// 才同时写入 3 条示例居民，避免清空业务数据后重启被再次补回。
+// 同时把旧版本中除默认 admin 外的管理员角色规范化为门岗。
+// 控制台入口和 Web 入口共用这一套初始化逻辑。
 DatabaseSeedResult initializeDatabase(Database& database,
                                       UserService& users,
                                       ResidentService& residents);

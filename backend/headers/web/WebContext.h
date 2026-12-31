@@ -1,8 +1,12 @@
 #pragma once
 
 #include <mutex>
+#include <string>
 
+#include "core/AbnormalEventService.h"
 #include "core/Database.h"
+#include "core/ExportService.h"
+#include "core/ReportService.h"
 #include "core/ResidentService.h"
 #include "core/UserService.h"
 #include "core/VisitService.h"
@@ -12,25 +16,36 @@
 namespace cvs {
 namespace web {
 
-// 成员二阶段 Web 层共享对象：数据库、用户、居民、来访、会话和验证码。
+// 成员三阶段 Web 层共享对象：账号、居民、来访、异常事件、统计和导出。
 class WebContext {
 public:
     WebContext(Database& databaseRef,
                UserService& userService,
                ResidentService& residentService,
-               VisitService& visitService)
+               VisitService& visitService,
+               ReportService& reportService,
+               ExportService& exportService,
+               const std::string& exportFilePathValue)
         : database(databaseRef),
           users(userService),
           residents(residentService),
-          visits(visitService) {}
+          visits(visitService),
+          reports(reportService),
+          exports(exportService),
+          abnormalEvents(databaseRef),
+          exportFilePath(exportFilePathValue) {}
 
     Database& database;
     UserService& users;
     ResidentService& residents;
     VisitService& visits;
+    ReportService& reports;
+    ExportService& exports;
+    AbnormalEventService abnormalEvents;
     SessionStore sessions;
     CaptchaStore captchas;
     std::mutex databaseMutex;
+    std::string exportFilePath;
 
 private:
     WebContext(const WebContext&);
