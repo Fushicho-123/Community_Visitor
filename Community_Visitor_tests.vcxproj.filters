@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="头文件">
+      <UniqueIdentifier>{93995380-89BD-4B04-88EB-625FBE52EBFB}</UniqueIdentifier>
+      <Extensions>h;hh;hpp;hxx;</Extensions>
+    </Filter>
+    <Filter Include="源文件">
+      <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
+      <Extensions>cpp;c;cc;cxx;</Extensions>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="backend\cpp\core\AbnormalEventService.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="backend\cpp\core\Database.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="backend\cpp\core\ExportService.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="backend\cpp\core\PasswordHasher.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="backend\cpp\core\ReportService.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="backend\cpp\core\ResidentService.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="backend\cpp\core\Schema.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="backend\cpp\core\SqliteApi.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="backend\cpp\core\TimeUtil.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="backend\cpp\core\UserService.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="backend\cpp\core\VisitService.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="backend\cpp\core\VisitorRequestService.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="backend\cpp\util\PathUtil.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+    <ClCompile Include="tests\native\VisitorTests.cpp">
+      <Filter>源文件</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="backend\headers\core\AbnormalEventService.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="backend\headers\core\Database.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="backend\headers\core\ExportService.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="backend\headers\core\Models.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="backend\headers\core\PasswordHasher.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="backend\headers\core\ReportService.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="backend\headers\core\ResidentService.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="backend\headers\core\Schema.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="backend\headers\core\SqliteApi.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="backend\headers\core\TimeUtil.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="backend\headers\core\UserService.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="backend\headers\core\VisitService.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="backend\headers\core\VisitorRequestService.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="backend\headers\util\Optional.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+    <ClInclude Include="backend\headers\util\PathUtil.h">
+      <Filter>头文件</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

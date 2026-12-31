@@ -1,18 +1,32 @@
-# 阶段 04：成员四（二维码与申请审核）
+# 阶段 05：成员五（测试与验收）
 
-## 相对阶段 03 新增
+## 相对阶段 04 新增
 
-- 二维码投屏页 `kiosk.html`
-- 访客二维码、二维码会话交换
-- 管理员/门岗顶栏和首页快捷入口打开二维码投屏
-- 公开访客申请填写页
-- 管理员审核访客申请：通过、拒绝
-- 公开居民列表、公开访客档案
-- 网络地址接口，手机可与电脑在同一局域网访问
-- 兼容旧数据结构迁移
-- 数据库增加 `visitor_requests` 表，并补全二维码相关接口
+- 原生 CppUnitTest 测试工程 `Community_Visitor_tests`
+- 18 项原生测试：账号、权限、密码、居民、访客档案、签入/签离、在访、历史、异常事件、导出工作簿、申请审核
+- Web API 冒烟脚本：`tests/web_api_smoke.ps1`
+- 控制台冒烟脚本：`tests/smoke_test.ps1`
+- 解决方案 `Community_Visitor.sln` 同时包含应用和测试工程
+- 其余应用功能与阶段 04 相同
 
-## 本阶段完成最终版全部业务功能。
+## 测试
+
+在 Visual Studio 的 Test Explorer 运行 `Community_Visitor_tests`，或在项目根目录执行：
+
+```powershell
+$vstest = "C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\IDE\Extensions\TestPlatform\vstest.console.exe"
+& $vstest ".\build\vs\x64\Debug\Community_Visitor_tests.dll" /Platform:x64
+```
+
+应用冒烟：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tests\smoke_test.ps1
+powershell -ExecutionPolicy Bypass -File .\tests\web_api_smoke.ps1
+```
+
+Main.cpp 已包含在 `backend/cpp/Main.cpp`，本阶段不改入口代码，只增加测试相关文件。
+
 
 ## 使用方法
 

@@ -1,0 +1,116 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003" DefaultTargets="Build">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{83CD2044-E3B8-4972-A0D0-BE090D1C8994}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>Community_Visitor_tests</RootNamespace>
+    <ProjectSubType>NativeUnitTestProject</ProjectSubType>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings" />
+  <ImportGroup Label="Shared" />
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <OutDir>$(ProjectDir)build\vs\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(ProjectDir)build\vs\obj\$(ProjectName)\$(Platform)\$(Configuration)\</IntDir>
+    <TargetName>Community_Visitor_tests</TargetName>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <OutDir>$(ProjectDir)build\vs\$(Platform)\$(Configuration)\</OutDir>
+    <IntDir>$(ProjectDir)build\vs\obj\$(ProjectName)\$(Platform)\$(Configuration)\</IntDir>
+    <TargetName>Community_Visitor_tests</TargetName>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <WarningLevel>Level4</WarningLevel>
+      <LanguageStandard>stdcpp14</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>$(ProjectDir)backend\headers;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;NOMINMAX;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <Optimization>Disabled</Optimization>
+      <SDLCheck>false</SDLCheck>
+    </ClCompile>
+    <Link>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>Level4</WarningLevel>
+      <LanguageStandard>stdcpp14</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalIncludeDirectories>$(ProjectDir)backend\headers;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;NOMINMAX;NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <Optimization>MaxSpeed</Optimization>
+      <SDLCheck>false</SDLCheck>
+    </ClCompile>
+    <Link>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="backend\cpp\core\AbnormalEventService.cpp" />
+    <ClCompile Include="backend\cpp\core\Database.cpp" />
+    <ClCompile Include="backend\cpp\core\ExportService.cpp" />
+    <ClCompile Include="backend\cpp\core\PasswordHasher.cpp" />
+    <ClCompile Include="backend\cpp\core\ReportService.cpp" />
+    <ClCompile Include="backend\cpp\core\ResidentService.cpp" />
+    <ClCompile Include="backend\cpp\core\Schema.cpp" />
+    <ClCompile Include="backend\cpp\core\SqliteApi.cpp" />
+    <ClCompile Include="backend\cpp\core\TimeUtil.cpp" />
+    <ClCompile Include="backend\cpp\core\UserService.cpp" />
+    <ClCompile Include="backend\cpp\core\VisitService.cpp" />
+    <ClCompile Include="backend\cpp\core\VisitorRequestService.cpp" />
+    <ClCompile Include="backend\cpp\util\PathUtil.cpp" />
+    <ClCompile Include="tests\native\VisitorTests.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="backend\headers\core\AbnormalEventService.h" />
+    <ClInclude Include="backend\headers\core\Database.h" />
+    <ClInclude Include="backend\headers\core\ExportService.h" />
+    <ClInclude Include="backend\headers\core\Models.h" />
+    <ClInclude Include="backend\headers\core\PasswordHasher.h" />
+    <ClInclude Include="backend\headers\core\ReportService.h" />
+    <ClInclude Include="backend\headers\core\ResidentService.h" />
+    <ClInclude Include="backend\headers\core\Schema.h" />
+    <ClInclude Include="backend\headers\core\SqliteApi.h" />
+    <ClInclude Include="backend\headers\core\TimeUtil.h" />
+    <ClInclude Include="backend\headers\core\UserService.h" />
+    <ClInclude Include="backend\headers\core\VisitService.h" />
+    <ClInclude Include="backend\headers\core\VisitorRequestService.h" />
+    <ClInclude Include="backend\headers\util\Optional.h" />
+    <ClInclude Include="backend\headers\util\PathUtil.h" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets" />
+</Project>
