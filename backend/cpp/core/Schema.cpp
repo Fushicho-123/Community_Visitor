@@ -55,6 +55,26 @@ CREATE TABLE IF NOT EXISTS visit_records (
     FOREIGN KEY(checkout_user_id) REFERENCES users(id)
 );
 
+CREATE TABLE IF NOT EXISTS visitor_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    company TEXT NOT NULL DEFAULT '',
+    license_plate TEXT NOT NULL DEFAULT '',
+    purpose TEXT NOT NULL,
+    resident_id INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'PENDING'
+        CHECK(status IN ('PENDING', 'APPROVED', 'REJECTED')),
+    reject_reason TEXT NOT NULL DEFAULT '',
+    visit_record_id INTEGER,
+    reviewed_by INTEGER,
+    reviewed_at TEXT NOT NULL DEFAULT '',
+    submitted_at TEXT NOT NULL,
+    FOREIGN KEY(resident_id) REFERENCES residents(id),
+    FOREIGN KEY(visit_record_id) REFERENCES visit_records(id),
+    FOREIGN KEY(reviewed_by) REFERENCES users(id)
+);
+
 -- 异常事件处理登记：管理员和门岗都可以登记，替代原黑名单功能。
 CREATE TABLE IF NOT EXISTS abnormal_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -77,8 +97,14 @@ ON residents(building, unit, room) WHERE deleted_at = '';
 CREATE INDEX IF NOT EXISTS idx_visit_status ON visit_records(status);
 CREATE INDEX IF NOT EXISTS idx_visit_visitor ON visit_records(visitor_id);
 CREATE INDEX IF NOT EXISTS idx_visit_checkin ON visit_records(check_in_time);
+CREATE INDEX IF NOT EXISTS idx_visitor_requests_status
+ON visitor_requests(status, submitted_at);
 CREATE INDEX IF NOT EXISTS idx_abnormal_events_time
 ON abnormal_events(event_time);
+
+-- 同一“姓名 + 手机号”同时只能有一条待审核申请。
+CREATE UNIQUE INDEX IF NOT EXISTS idx_visitor_requests_pending_name_phone
+ON visitor_requests(name, phone) WHERE status = 'PENDING';
 
 -- 一个访客同时只能有一条“在访”记录；业务服务查重，数据库索引兜底。
 CREATE UNIQUE INDEX IF NOT EXISTS idx_visit_one_active

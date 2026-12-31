@@ -139,6 +139,73 @@ void rebuildVisitorsForFinal(Database& database) {
     database.exec("PRAGMA foreign_keys = ON;");
 }
 
+// 统一访客申请表：去掉证件号，增加车牌；旧数据按姓名 + 手机号保留。
+void rebuildVisitorRequestsForFinal(Database& database) {
+    if (!tableExists(database, "visitor_requests") ||
+        (!columnExists(database, "visitor_requests", "id_card") &&
+         columnExists(database, "visitor_requests", "license_plate"))) {
+        return;
+    }
+
+    database.exec("PRAGMA foreign_keys = OFF;");
+    try {
+        database.begin();
+        database.exec("DROP TABLE IF EXISTS visitor_requests_new;");
+        database.exec(
+            "CREATE TABLE visitor_requests_new ("
+            "id INTEGER PRIMARY KEY AUTOINCREMENT,"
+            "name TEXT NOT NULL,"
+            "phone TEXT NOT NULL,"
+            "company TEXT NOT NULL DEFAULT '',"
+            "license_plate TEXT NOT NULL DEFAULT '',"
+            "purpose TEXT NOT NULL,"
+            "resident_id INTEGER NOT NULL,"
+            "status TEXT NOT NULL DEFAULT 'PENDING' "
+            "    CHECK(status IN ('PENDING', 'APPROVED', 'REJECTED')),"
+            "reject_reason TEXT NOT NULL DEFAULT '',"
+            "visit_record_id INTEGER,"
+            "reviewed_by INTEGER,"
+            "reviewed_at TEXT NOT NULL DEFAULT '',"
+            "submitted_at TEXT NOT NULL,"
+            "FOREIGN KEY(resident_id) REFERENCES residents(id),"
+            "FOREIGN KEY(visit_record_id) REFERENCES visit_records(id),"
+            "FOREIGN KEY(reviewed_by) REFERENCES users(id)"
+            ");");
+        database.exec(
+            "INSERT INTO visitor_requests_new"
+            "(id, name, phone, company, license_plate, purpose, resident_id, "
+            " status, reject_reason, visit_record_id, reviewed_by, reviewed_at, "
+            " submitted_at) "
+            "SELECT id, name, phone, COALESCE(company, ''), '', purpose, "
+            "       resident_id, status, reject_reason, visit_record_id, "
+            "       reviewed_by, reviewed_at, submitted_at "
+            "FROM visitor_requests;");
+        database.exec(
+            "UPDATE visitor_requests_new "
+            "SET status = 'REJECTED', reject_reason = '历史重复申请已合并', "
+            "    reviewed_at = CASE WHEN reviewed_at = '' "
+            "                         THEN submitted_at ELSE reviewed_at END "
+            "WHERE status = 'PENDING' AND id NOT IN ("
+            "    SELECT MAX(id) FROM visitor_requests_new "
+            "    WHERE status = 'PENDING' GROUP BY name, phone);");
+        database.exec("DROP TABLE visitor_requests;");
+        database.exec(
+            "ALTER TABLE visitor_requests_new RENAME TO visitor_requests;");
+        database.commit();
+    } catch (...) {
+        try {
+            database.rollback();
+        } catch (...) {
+        }
+        try {
+            database.exec("PRAGMA foreign_keys = ON;");
+        } catch (...) {
+        }
+        throw;
+    }
+    database.exec("PRAGMA foreign_keys = ON;");
+}
+
 void ensureVisitLicensePlate(Database& database) {
     if (tableExists(database, "visit_records") &&
         !columnExists(database, "visit_records", "license_plate")) {
@@ -168,6 +235,7 @@ void migrateLegacySchema(Database& database) {
     }
     ensureVisitLicensePlate(database);
     rebuildVisitorsForFinal(database);
+    rebuildVisitorRequestsForFinal(database);
     dropLegacyBlacklist(database);
 }
 

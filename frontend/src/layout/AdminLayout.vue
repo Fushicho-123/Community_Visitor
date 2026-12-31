@@ -42,6 +42,7 @@
         <div class="header-right">
           <span class="username">{{ auth.user ? auth.user.username : '未登录' }}</span>
           <el-tag size="small" effect="plain">{{ roleLabel(auth.user && auth.user.role) }}</el-tag>
+          <el-button text @click="openKiosk">二维码投屏</el-button>
           <el-button text @click="handleSwitchAccount">切换账户</el-button>
           <el-button text @click="handleLogout">退出登录</el-button>
         </div>
@@ -66,12 +67,18 @@ const route = useRoute()
 
 const isAdmin = computed(() => auth.user && auth.user.role === 'admin')
 
+function openKiosk() {
+  window.open('/kiosk.html', '_blank', 'noopener')
+}
+
 const menuGroups = computed(() => {
   const business = [
     { index: '/', label: '首页' },
+    { index: '/visitor-requests', label: '访客申请审核' },
     { index: '/abnormal-events', label: '异常事件登记' },
     { index: '/active-visits', label: '当前在访' },
     { index: '/history', label: '历史记录' },
+    { index: '/visitor-qr', label: '访客二维码' },
     { index: '/checkin', label: '访客签入' },
   ]
 

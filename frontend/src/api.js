@@ -116,6 +116,35 @@ export function deleteResident(id) {
   return request('/api/residents/delete', { method: 'POST', body: { id } })
 }
 
+export function visitorQrToken() {
+  return request('/api/visitor-qr-token')
+}
+
+export function exchangeQrToken(qrToken) {
+  return request('/api/public/qr-sessions', {
+    method: 'POST',
+    body: { qrToken },
+  })
+}
+
+export function publicResidents() {
+  return request('/api/public/residents')
+}
+
+export function submitVisitorRequest(payload) {
+  return request('/api/public/visitor-requests', {
+    method: 'POST',
+    body: payload,
+  })
+}
+
+export function publicVisitorProfile(payload) {
+  return request('/api/public/visitor-profile', {
+    method: 'POST',
+    body: payload,
+  })
+}
+
 export function visitorProfile(name, phone) {
   const query = `name=${encodeURIComponent(name)}&phone=${encodeURIComponent(phone)}`
   return request(`/api/visitor-profile?${query}`)
@@ -134,6 +163,28 @@ export function updateAbnormalEvent(payload) {
     method: 'POST',
     body: payload,
   })
+}
+
+export function listVisitorRequests(status = 'PENDING') {
+  return request(`/api/visitor-requests?status=${encodeURIComponent(status)}`)
+}
+
+export function approveVisitorRequest(id) {
+  return request('/api/visitor-requests/approve', {
+    method: 'POST',
+    body: { id },
+  })
+}
+
+export function rejectVisitorRequest(id, reason = '') {
+  return request('/api/visitor-requests/reject', {
+    method: 'POST',
+    body: { id, reason },
+  })
+}
+
+export function networkInfo() {
+  return request('/api/network-info')
 }
 
 export function checkIn(payload) {

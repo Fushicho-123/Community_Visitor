@@ -11,6 +11,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(projectRoot, 'index.html'),
+        kiosk: resolve(projectRoot, 'kiosk.html'),
       },
     },
   },

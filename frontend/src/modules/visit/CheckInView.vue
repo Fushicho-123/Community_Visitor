@@ -149,7 +149,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { checkIn, listResidents, visitorProfile } from '../../api'
+import { checkIn, publicResidents, visitorProfile } from '../../api'
 
 const formRef = ref(null)
 const residents = ref([])
@@ -222,7 +222,7 @@ function handleRoomChange() {
 async function loadResidents() {
   loadingResidents.value = true
   try {
-    const payload = await listResidents()
+    const payload = await publicResidents()
     residents.value = payload.data
   } catch (error) {
     ElMessage.error(error.message || '加载居民档案失败')

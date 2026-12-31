@@ -6,10 +6,8 @@
         <h2 class="welcome-title">你好，{{ auth.user ? auth.user.username : '' }}</h2>
         <p class="welcome-text">
           当前身份为{{ roleLabel(auth.user && auth.user.role) }}。{{
-            isAdmin
-              ? '可以管理居民和用户、办理来访登记、登记异常事件、查看统计报表和导出记录。'
-              : '可以办理来访登记、查看当前在访和本人登记的历史记录、登记异常事件。'
-          }}
+            isAdmin ? '可以查看全部访客和来访记录。' : '在访和历史记录只显示本人登记的数据。'
+          }}可以在左侧选择业务页面，完成访客登记、在访管理和查询。
         </p>
       </div>
       <el-button :loading="loading" @click="loadOverview">刷新概览</el-button>
@@ -29,6 +27,15 @@
         <span class="panel-subtitle">常用业务入口</span>
       </div>
       <div class="quick-links">
+        <el-button type="primary" @click="openKiosk">
+          二维码投屏
+        </el-button>
+        <el-button @click="router.push({ name: 'visitorRequests' })">
+          访客申请审核
+        </el-button>
+        <el-button @click="router.push({ name: 'visitorQr' })">
+          访客二维码
+        </el-button>
         <el-button @click="router.push({ name: 'abnormalEvents' })">
           异常事件登记
         </el-button>
@@ -75,6 +82,9 @@ import { activeVisits, listResidents, statistics } from '../../api'
 const router = useRouter()
 const isAdmin = computed(() => auth.user && auth.user.role === 'admin')
 
+function openKiosk() {
+  window.open('/kiosk.html', '_blank', 'noopener')
+}
 const loading = ref(false)
 const overview = reactive({
   admin: null,

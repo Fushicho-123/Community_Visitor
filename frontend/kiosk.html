@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>访客登记二维码</title>
+  </head>
+  <body>
+    <div id="kiosk" class="kiosk">
+      <header class="kiosk-header">
+        <div class="brand-mark">社</div>
+        <div>
+          <h1>访客登记</h1>
+          <p>请使用手机扫描二维码，填写来访登记信息</p>
+        </div>
+        <span class="live-dot">实时刷新</span>
+      </header>
+
+      <main class="kiosk-main">
+        <section class="qr-card" aria-live="polite">
+          <div id="qrBox" class="qr-box">
+            <img id="qrImage" alt="访客登记二维码" />
+            <div id="qrFallback" class="qr-fallback">二维码加载中...</div>
+          </div>
+          <h2>手机扫码填写</h2>
+          <p class="qr-tip">二维码每 10 秒自动刷新</p>
+        </section>
+
+        <aside class="tips-card">
+          <h2>填写说明</h2>
+          <ol>
+            <li>手机和电脑连接同一个热点或 Wi-Fi。</li>
+            <li>用手机相机或微信“扫一扫”扫描二维码。</li>
+            <li>填写访客姓名、手机号、被访楼栋/单元/房间和来访事由。</li>
+            <li>提交后请在门岗或管理员电脑端等待审核。</li>
+          </ol>
+          <div class="address-panel">
+            <label for="addressSelect">手机访问地址</label>
+            <select id="addressSelect" hidden></select>
+            <div id="addressText" class="address-text">正在读取本机地址...</div>
+            <button id="refreshButton" type="button">刷新二维码</button>
+          </div>
+          <div id="warningBox" class="warning-box" hidden></div>
+        </aside>
+      </main>
+
+      <footer class="kiosk-footer">
+        <span>本页面不需要登录，投屏展示即可</span>
+        <span id="updatedText"></span>
+      </footer>
+    </div>
+    <script type="module" src="/src/kiosk/main.js"></script>
+  </body>
+</html>

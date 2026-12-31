@@ -9,10 +9,13 @@ import ResidentsView from './modules/resident/ResidentsView.vue'
 import CheckInView from './modules/visit/CheckInView.vue'
 import ActiveVisitsView from './modules/visit/ActiveVisitsView.vue'
 import HistoryView from './modules/visit/HistoryView.vue'
+import VisitorRequestsView from './modules/visit/VisitorRequestsView.vue'
+import PublicVisitorView from './modules/visitor/PublicVisitorView.vue'
 import AbnormalEventsView from './modules/security/AbnormalEventsView.vue'
 import ReportsView from './modules/security/ReportsView.vue'
-import ExportView from './modules/platform/ExportView.vue'
 import HomeView from './modules/platform/HomeView.vue'
+import ExportView from './modules/platform/ExportView.vue'
+import VisitorQrView from './modules/platform/VisitorQrView.vue'
 
 const router = createRouter({
   history: createWebHashHistory(),
@@ -28,6 +31,12 @@ const router = createRouter({
       name: 'register',
       component: RegisterView,
       meta: { guest: true, title: '注册' },
+    },
+    {
+      path: '/visitor',
+      name: 'publicVisitor',
+      component: PublicVisitorView,
+      meta: { title: '访客登记' },
     },
     {
       path: '/',
@@ -52,6 +61,18 @@ const router = createRouter({
           name: 'history',
           component: HistoryView,
           meta: { title: '历史记录' },
+        },
+        {
+          path: 'visitor-requests',
+          name: 'visitorRequests',
+          component: VisitorRequestsView,
+          meta: { title: '访客申请审核' },
+        },
+        {
+          path: 'visitor-qr',
+          name: 'visitorQr',
+          component: VisitorQrView,
+          meta: { title: '访客二维码' },
         },
         {
           path: 'abnormal-events',

@@ -9,14 +9,17 @@
 #include "core/ReportService.h"
 #include "core/ResidentService.h"
 #include "core/UserService.h"
+#include "core/VisitorRequestService.h"
 #include "core/VisitService.h"
 #include "web/CaptchaStore.h"
 #include "web/SessionStore.h"
+#include "web/VisitorQrStore.h"
 
 namespace cvs {
 namespace web {
 
-// 成员三阶段 Web 层共享对象：账号、居民、来访、异常事件、统计和导出。
+// Web 层共享对象：把数据库、业务服务和会话放在一起，供各接口模块使用。
+// 数据库连接对外只保留一个，因此所有请求处理都用 databaseMutex 串行化。
 class WebContext {
 public:
     WebContext(Database& databaseRef,
@@ -25,15 +28,16 @@ public:
                VisitService& visitService,
                ReportService& reportService,
                ExportService& exportService,
-               const std::string& exportFilePathValue)
+               const std::string& exportFilePath)
         : database(databaseRef),
           users(userService),
           residents(residentService),
           visits(visitService),
           reports(reportService),
           exports(exportService),
+          visitorRequests(databaseRef),
           abnormalEvents(databaseRef),
-          exportFilePath(exportFilePathValue) {}
+          exportFilePath(exportFilePath) {}
 
     Database& database;
     UserService& users;
@@ -41,9 +45,11 @@ public:
     VisitService& visits;
     ReportService& reports;
     ExportService& exports;
+    VisitorRequestService visitorRequests;
     AbnormalEventService abnormalEvents;
     SessionStore sessions;
     CaptchaStore captchas;
+    VisitorQrStore visitorQr;
     std::mutex databaseMutex;
     std::string exportFilePath;
 
