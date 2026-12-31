@@ -1,6 +1,6 @@
 <template>
   <el-container class="shell">
-    <el-aside width="220px" class="aside">
+    <el-aside width="236px" class="aside">
       <div class="aside-brand">
         <span class="aside-logo">社</span>
         <div>
@@ -17,21 +17,32 @@
         text-color="#b9d2e8"
         active-text-color="#ffffff"
       >
-        <el-menu-item index="/">
-          <span class="menu-dot"></span>
-          <span>首页</span>
-        </el-menu-item>
+        <el-menu-item-group
+          v-for="group in menuGroups"
+          :key="group.title"
+          :title="group.title"
+        >
+          <el-menu-item
+            v-for="item in group.items"
+            :key="item.index"
+            :index="item.index"
+          >
+            <span class="menu-dot"></span>
+            <span>{{ item.label }}</span>
+          </el-menu-item>
+        </el-menu-item-group>
       </el-menu>
 
       <div class="aside-footer">C++ · SQLite · Vue 3</div>
     </el-aside>
 
-    <el-container>
+    <el-container class="shell-right">
       <el-header class="header">
-        <div class="header-title">首页</div>
+        <div class="header-title">{{ route.meta.title || '首页' }}</div>
         <div class="header-right">
           <span class="username">{{ auth.user ? auth.user.username : '未登录' }}</span>
           <el-tag size="small" effect="plain">{{ roleLabel(auth.user && auth.user.role) }}</el-tag>
+          <el-button text @click="handleSwitchAccount">切换账户</el-button>
           <el-button text @click="handleLogout">退出登录</el-button>
         </div>
       </el-header>
@@ -44,6 +55,7 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { auth, roleLabel } from '../auth'
@@ -52,26 +64,62 @@ import { logout } from '../api'
 const router = useRouter()
 const route = useRoute()
 
-async function handleLogout() {
+const isAdmin = computed(() => auth.user && auth.user.role === 'admin')
+
+const menuGroups = computed(() => {
+  const groups = [
+    {
+      title: '工作台',
+      items: [{ index: '/', label: '首页' }],
+    },
+  ]
+
+  if (isAdmin.value) {
+    groups.push({
+      title: '系统管理',
+      items: [{ index: '/users', label: '用户管理' }],
+    })
+  }
+
+  groups.push({
+    title: '个人中心',
+    items: [{ index: '/change-password', label: '修改密码' }],
+  })
+
+  return groups
+})
+
+async function clearSessionAndGoLogin(message) {
   try {
     await logout()
   } catch {
     // 即使后端暂时不可用，也清除本地登录状态。
   }
   auth.clearSession()
-  ElMessage.success('已退出登录')
+  ElMessage.success(message)
   router.replace({ name: 'login' })
+}
+
+async function handleLogout() {
+  await clearSessionAndGoLogin('已退出登录')
+}
+
+async function handleSwitchAccount() {
+  await clearSessionAndGoLogin('请登录其他账号')
 }
 </script>
 
 <style scoped>
 .shell {
+  height: 100vh;
   min-height: 100vh;
 }
 
 .aside {
   display: flex;
   flex-direction: column;
+  height: 100vh;
+  overflow-y: auto;
   background: #15324f;
   color: #fff;
 }
@@ -110,13 +158,22 @@ async function handleLogout() {
 }
 
 .menu {
+  flex: 1;
   border-right: none;
 }
 
+.menu :deep(.el-menu-item-group__title) {
+  padding: 14px 20px 6px;
+  color: #6f98bb;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
 .menu :deep(.el-menu-item) {
-  height: 48px;
-  line-height: 48px;
+  height: 44px;
+  line-height: 44px;
   margin: 4px 12px;
+  padding-left: 20px !important;
   border-radius: 6px;
 }
 
@@ -136,11 +193,15 @@ async function handleLogout() {
 }
 
 .aside-footer {
-  margin-top: auto;
   padding: 20px;
   color: #7ea3c3;
   font-size: 11px;
   text-align: center;
+}
+
+.shell-right {
+  min-width: 0;
+  height: 100vh;
 }
 
 .header {
@@ -173,8 +234,9 @@ async function handleLogout() {
 }
 
 .main {
-  min-height: calc(100vh - 60px);
+  height: calc(100vh - 60px);
   padding: 24px;
+  overflow-y: auto;
   background: #f4f7fa;
 }
 </style>

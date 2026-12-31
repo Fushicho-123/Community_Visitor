@@ -39,6 +39,5 @@ export const auth = reactive({
 export function roleLabel(role) {
   if (role === 'admin') return '管理员'
   if (role === 'guard') return '门岗'
-  if (role === 'user') return '普通用户'
   return role || ''
 }
